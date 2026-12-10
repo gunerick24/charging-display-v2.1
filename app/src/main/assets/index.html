@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Display Cas</title>
+<style>
+  :root {
+    --accent: #00e676;
+    --accent-glow: rgba(0, 230, 118, 0.35);
+    --bg: #000000;
+    --text-main: #ffffff;
+    --text-dim: #888888;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100%; background: var(--bg); color: var(--text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    overflow: hidden; display: flex; align-items: center; justify-content: center;
+  }
+  #perm-banner {
+    position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
+    background: #2b1d00; border: 1px solid #ffab00; color: #ffe082;
+    padding: 10px 14px; border-radius: 12px; font-size: 0.82rem;
+    width: min(92vw, 420px); display: none; align-items: center; justify-content: space-between; gap: 10px;
+    z-index: 20;
+  }
+  #perm-banner button {
+    background: #ffab00; color: #000; border: none; border-radius: 8px;
+    padding: 6px 10px; font-weight: 700; font-size: 0.78rem; white-space: nowrap;
+  }
+  #stage {
+    position: relative; width: 100%; height: 100%;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    transition: transform 1.2s ease-in-out;
+  }
+  .clock-box { text-align: center; margin-bottom: 24px; }
+  #clock { font-size: clamp(2.4rem, 8vw, 4rem); font-weight: 300; letter-spacing: 2px; }
+  #date { font-size: 0.95rem; color: var(--text-dim); margin-top: 4px; text-transform: capitalize; }
+  .ring-wrap {
+    position: relative; width: min(74vw, 310px); height: min(74vw, 310px);
+    display: flex; align-items: center; justify-content: center;
+  }
+  svg.progress-ring {
+    width: 100%; height: 100%; transform: rotate(-90deg);
+    filter: drop-shadow(0 0 14px var(--accent-glow));
+  }
+  circle.track { fill: none; stroke: #161616; stroke-width: 14; }
+  circle.indicator {
+    fill: none; stroke: var(--accent); stroke-width: 14; stroke-linecap: round;
+    transition: stroke-dashoffset 0.6s ease, stroke 0.4s ease;
+  }
+  .center-info {
+    position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center;
+  }
+  .bolt {
+    font-size: 1.6rem; color: var(--accent); margin-bottom: 2px;
+    animation: pulse 1.5s infinite ease-in-out;
+  }
+  .bolt.idle { animation: none; opacity: 0.35; }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 0.85; }
+    50% { transform: scale(1.22); opacity: 1; }
+  }
+  .pct-row { display: flex; align-items: baseline; justify-content: center; }
+  #pct { font-size: clamp(4.2rem, 16vw, 6.2rem); font-weight: 700; line-height: 1; letter-spacing: -2px; }
+  .pct-sign { font-size: 1.6rem; font-weight: 500; color: var(--accent); margin-left: 4px; }
+  #status-label {
+    margin-top: 8px; font-size: 0.85rem; letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--accent); font-weight: 600;
+  }
+  .meta-bar { margin-top: 28px; display: flex; gap: 18px; font-size: 0.9rem; color: var(--text-dim); }
+  .meta-item span { color: #dddddd; font-weight: 600; }
+
+  #controls {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: rgba(20, 20, 20, 0.95); border: 1px solid #2e2e2e; border-radius: 18px;
+    padding: 14px 16px; display: flex; flex-direction: column; gap: 10px;
+    width: min(92vw, 420px); opacity: 0; pointer-events: none; transition: opacity 0.25s ease;
+    z-index: 30;
+  }
+  #controls.visible { opacity: 1; pointer-events: auto; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; }
+  .btn {
+    background: #1f1f1f; color: #fff; border: 1px solid #353535; border-radius: 10px;
+    padding: 8px 11px; font-size: 0.8rem; cursor: pointer;
+  }
+  .btn.active { border-color: var(--accent); color: var(--accent); }
+  .btn:active { background: #333; }
+  .dot { width: 24px; height: 24px; border-radius: 50%; border: 2px solid #444; cursor: pointer; }
+</style>
+</head>
+<body>
+
+<div id="perm-banner">
+  <span>Aktifkan izin <b>Tampil di atas aplikasi lain</b> agar otomatis muncul saat cas.</span>
+  <button onclick="grantOverlay()">Izinkan</button>
+</div>
+
+<div id="stage">
+  <div class="clock-box">
+    <div id="clock">00:00</div>
+    <div id="date">Jumat, 11 Desember</div>
+  </div>
+
+  <div class="ring-wrap">
+    <svg class="progress-ring" viewBox="0 0 260 260">
+      <circle class="track" cx="130" cy="130" r="112"></circle>
+      <circle id="ring" class="indicator" cx="130" cy="130" r="112"></circle>
+    </svg>
+    <div class="center-info">
+      <div id="bolt" class="bolt">⚡</div>
+      <div class="pct-row">
+        <div id="pct">85</div><div class="pct-sign">%</div>
+      </div>
+      <div id="status-label">MENGISI DAYA</div>
+    </div>
+  </div>
+
+  <div class="meta-bar">
+    <div class="meta-item">Suhu: <span id="temp">--°C</span></div>
+    <div class="meta-item">Tegangan: <span id="volt">-- V</span></div>
+    <div class="meta-item">Sisa: <span id="eta">-- mnt</span></div>
+  </div>
+</div>
+
+<div id="controls">
+  <div class="row">
+    <div class="dot" style="background:#00e676" onclick="setTheme('#00e676','rgba(0,230,118,0.35)')"></div>
+    <div class="dot" style="background:#00e5ff" onclick="setTheme('#00e5ff','rgba(0,229,255,0.35)')"></div>
+    <div class="dot" style="background:#ffab00" onclick="setTheme('#ffab00','rgba(255,171,0,0.35)')"></div>
+    <div class="dot" style="background:#ffffff" onclick="setTheme('#ffffff','rgba(255,255,255,0.3)')"></div>
+    <button class="btn" onclick="toggleSim()">Demo</button>
+    <button class="btn" onclick="exitApp()">Tutup</button>
+  </div>
+  <div class="row">
+    <button id="btn-auto" class="btn active" onclick="toggleAutoLaunch()">Auto-Muncul Saat Cas: ON</button>
+    <button id="btn-close" class="btn active" onclick="toggleAutoClose()">Auto-Tutup Lepas Cas: ON</button>
+  </div>
+  <div class="row">
+    <button class="btn" onclick="openDream()">Setel Screen Saver Android</button>
+  </div>
+</div>
+
+<script>
+  const ring = document.getElementById('ring');
+  const radius = 112;
+  const circumference = 2 * Math.PI * radius;
+  ring.style.strokeDasharray = `${circumference} ${circumference}`;
+
+  let simMode = false;
+  let simPct = 50;
+  let hideTimer = null;
+
+  function setProgress(percent) {
+    const clamped = Math.max(0, Math.min(100, percent));
+    const offset = circumference - (clamped / 100) * circumference;
+    ring.style.strokeDashoffset = offset;
+    document.getElementById('pct').textContent = Math.round(clamped);
+  }
+
+  function updateUI(level, charging, tempC, voltMv) {
+    setProgress(level);
+    const bolt = document.getElementById('bolt');
+    const status = document.getElementById('status-label');
+    if (charging) {
+      bolt.classList.remove('idle');
+      status.textContent = level >= 100 ? 'DAYA PENUH' : 'MENGISI DAYA';
+    } else {
+      bolt.classList.add('idle');
+      status.textContent = 'TIDAK MENGISI';
+    }
+    if (tempC !== null && tempC !== undefined) {
+      document.getElementById('temp').textContent = tempC.toFixed(1) + '°C';
+    }
+    if (voltMv !== null && voltMv !== undefined) {
+      document.getElementById('volt').textContent = (voltMv / 1000).toFixed(2) + ' V';
+    }
+    const rem = Math.max(0, Math.round((100 - level) * 0.9));
+    document.getElementById('eta').textContent = charging && level < 100 ? `~${rem} mnt` : 'Selesai';
+  }
+
+  window.onNativeBatteryUpdate = function(level, charging, tempC, voltMv) {
+    if (!simMode) updateUI(level, charging, tempC, voltMv);
+  };
+
+  window.syncServiceState = function() {
+    if (!window.AndroidBattery) return;
+    const hasPerm = window.AndroidBattery.hasOverlayPermission();
+    document.getElementById('perm-banner').style.display = hasPerm ? 'none' : 'flex';
+
+    const autoOn = window.AndroidBattery.isAutoLaunchEnabled();
+    const btnAuto = document.getElementById('btn-auto');
+    btnAuto.textContent = `Auto-Muncul Saat Cas: ${autoOn ? 'ON' : 'OFF'}`;
+    btnAuto.classList.toggle('active', autoOn);
+
+    const closeOn = window.AndroidBattery.isAutoCloseEnabled();
+    const btnClose = document.getElementById('btn-close');
+    btnClose.textContent = `Auto-Tutup Lepas Cas: ${closeOn ? 'ON' : 'OFF'}`;
+    btnClose.classList.toggle('active', closeOn);
+  };
+
+  if (window.AndroidBattery) {
+    updateUI(
+      window.AndroidBattery.getLevel(),
+      window.AndroidBattery.getCharging(),
+      window.AndroidBattery.getTemperature(),
+      window.AndroidBattery.getVoltage()
+    );
+    window.syncServiceState();
+  } else if (navigator.getBattery) {
+    navigator.getBattery().then(bat => {
+      const sync = () => { if (!simMode) updateUI(bat.level * 100, bat.charging, null, null); };
+      sync();
+      bat.addEventListener('levelchange', sync);
+      bat.addEventListener('chargingchange', sync);
+    });
+  }
+
+  function grantOverlay() {
+    if (window.AndroidBattery) window.AndroidBattery.requestOverlayPermission();
+  }
+
+  function toggleAutoLaunch() {
+    if (!window.AndroidBattery) return;
+    const next = !window.AndroidBattery.isAutoLaunchEnabled();
+    window.AndroidBattery.setAutoLaunchEnabled(next);
+    window.syncServiceState();
+  }
+
+  function toggleAutoClose() {
+    if (!window.AndroidBattery) return;
+    const next = !window.AndroidBattery.isAutoCloseEnabled();
+    window.AndroidBattery.setAutoCloseEnabled(next);
+    window.syncServiceState();
+  }
+
+  function openDream() {
+    if (window.AndroidBattery) window.AndroidBattery.openScreenSaverSettings();
+  }
+
+  function updateClock() {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    document.getElementById('clock').textContent = `${hh}:${mm}`;
+    const opts = { weekday: 'long', day: 'numeric', month: 'long' };
+    document.getElementById('date').textContent = now.toLocaleDateString('id-ID', opts);
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  setInterval(() => {
+    const x = Math.floor(Math.random() * 14) - 7;
+    const y = Math.floor(Math.random() * 14) - 7;
+    document.getElementById('stage').style.transform = `translate(${x}px, ${y}px)`;
+  }, 60000);
+
+  setInterval(() => {
+    if (simMode) {
+      simPct = simPct >= 100 ? 15 : simPct + 1;
+      updateUI(simPct, true, 32.4, 4180);
+    }
+  }, 700);
+
+  function toggleSim() {
+    simMode = !simMode;
+    if (!simMode && window.AndroidBattery) {
+      updateUI(
+        window.AndroidBattery.getLevel(),
+        window.AndroidBattery.getCharging(),
+        window.AndroidBattery.getTemperature(),
+        window.AndroidBattery.getVoltage()
+      );
+    }
+  }
+
+  function setTheme(color, glow) {
+    document.documentElement.style.setProperty('--accent', color);
+    document.documentElement.style.setProperty('--accent-glow', glow);
+  }
+
+  function exitApp() {
+    if (window.AndroidBattery) window.AndroidBattery.closeApp();
+  }
+
+  document.body.addEventListener('click', (e) => {
+    if (e.target.closest('#controls') || e.target.closest('#perm-banner')) return;
+    const ctrl = document.getElementById('controls');
+    ctrl.classList.toggle('visible');
+    clearTimeout(hideTimer);
+    if (ctrl.classList.contains('visible')) {
+      hideTimer = setTimeout(() => ctrl.classList.remove('visible'), 5000);
+    }
+  });
+</script>
+</body>
+</html>

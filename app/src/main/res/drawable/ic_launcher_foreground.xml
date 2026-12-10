@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Glowing outer ring -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#00E676"
+        android:strokeWidth="4.5"
+        android:pathData="M54,24A30,30 0,1 1,53.99 24Z" />
+    <!-- Battery terminal cap -->
+    <path
+        android:fillColor="#00E676"
+        android:pathData="M49,33h10c1.1,0 2,0.9 2,2v2h-14v-2c0,-1.1 0.9,-2 2,-2z" />
+    <!-- Battery body outline -->
+    <path
+        android:fillColor="#0D1F15"
+        android:strokeColor="#00E676"
+        android:strokeWidth="2.8"
+        android:pathData="M43,37h22c2.2,0 4,1.8 4,4v28c0,2.2 -1.8,4 -4,4H43c-2.2,0 -4,-1.8 -4,-4V41c0,-2.2 1.8,-4 4,-4z" />
+    <!-- Lightning bolt -->
+    <path
+        android:fillColor="#00E676"
+        android:pathData="M55.8,42L46.5,56.5H53.2L51.5,68L61.5,53.2H54.8L55.8,42Z" />
+</vector>
